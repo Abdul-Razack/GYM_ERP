@@ -1,0 +1,92 @@
+# Local/staging Docker Compose stack for development verification.
+# Before first boot against an empty postgres volume:
+#   1. Create roles `gym_app_user` (NOSUPERUSER NOBYPASSRLS) and `gym_admin_user` (NOSUPERUSER BYPASSRLS).
+#   2. Apply migrations (`pnpm --filter @gym-erp/database exec prisma migrate deploy`) as `postgres`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gym_erp_central_staging
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_local_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d gym_erp_central_staging']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ../gym-erp
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://gym_app_user:gym_app_password_local@postgres:5432/gym_erp_central_staging
+      ADMIN_DATABASE_URL: postgresql://gym_admin_user:gym_admin_password_local@postgres:5432/gym_erp_central_staging
+      AUTH_MODE: jwt
+      DEV_AUTH: 'false'
+      AUTH_JWT_SECRET: local-compose-jwt-secret-change-at-least-32-chars
+      GOOGLE_CLIENT_ID: replace-with-google-client-id.apps.googleusercontent.com
+      PROVIDER_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      CORS_ORIGINS: http://localhost:3000
+      TRUST_PROXY: 'false'
+      SWAGGER_ENABLED: 'true'
+    ports:
+      - '3001:3001'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/v1/health/live').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ../gym-erp
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+        NEXT_PUBLIC_AUTH_MODE: google
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: /api/v1
+      API_INTERNAL_URL: http://api:3001
+      NEXT_PUBLIC_AUTH_MODE: google
+      AUTH_SECRET: local-compose-auth-secret-change-at-least-32-chars
+      AUTH_GOOGLE_ID: replace-with-google-client-id.apps.googleusercontent.com
+      AUTH_GOOGLE_SECRET: replace-with-google-client-secret
+      AUTH_JWT_SECRET: local-compose-jwt-secret-change-at-least-32-chars
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/login').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+

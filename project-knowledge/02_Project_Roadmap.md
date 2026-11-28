@@ -1,5 +1,5 @@
 # 02 — Project Roadmap
-> Version 1.0 | November 2026 | Status: Approved for Execution
+> Version 1.1 | November 2026 | Status: Updated to Match Implemented Codebase
 
 ---
 
@@ -15,15 +15,15 @@ Build a strong, enterprise-grade, multi-tenant Gym Management SaaS platform.
 
 | Phase | Name | Focus | Outcome | Status |
 |-------|------|-------|---------|--------|
-| 0 | Foundation & Planning | Architecture, Dual Portal Specs, 16 Rules | Architecture locked | ✅ Completed |
-| 1 | Project Skeleton | Monorepo + Auth.js + Core Shells | Clean setup | 🚀 Ready for Implementation |
-| 2 | Multi-Tenant + Providers | Neon (API Key + URI) & Sanity Setup | Guided onboarding | ⏳ Pending |
-| 3 | Storage Architecture | Sanity Schemas + Minimal Neon | Data layer ready | ⏳ Pending |
-| 4 | Core Gym Application | Members, Attendance, Plans, Trainers | Gym can operate | ⏳ Pending |
-| 5 | Usage + Billing | Metering, Invoicing, Gateway | Revenue engine | ⏳ Pending |
-| 6 | Super Admin Control | Fleet Management & Suspend Engine | Platform control | ⏳ Pending |
-| 7 | Hardening & Testing | 16-Rule Enterprise Isolation Tests | Enterprise grade | ⏳ Pending |
-| 8 | Production Go-Live | Containerization & Orchestration | Live Release | ⏳ Pending |
+| 0 | Foundation & Planning | Architecture, Dual Portal Specs, Security Rules | Architecture locked | ✅ Completed |
+| 1 | Project Skeleton | Monorepo + Auth.js Google/Dev + Core Shells + CI | Clean setup | ✅ Completed |
+| 2 | Multi-Tenant + Providers | Central RLS, Encrypted Sanity/Neon Connections, Self-Onboarding | Tenant-safe onboarding (manual creds; auto-provisioning pending) | ⚠️ Partial |
+| 3 | Storage Architecture | Per-Gym Sanity Content + PostgreSQL Operational Schema + RLS | Data layer ready | ✅ Completed |
+| 4 | Core Gym Application | Members, Attendance, Plans, Trainers, Billing, Branches, Staff, Content | Gym can operate end-to-end | ✅ Completed |
+| 5 | Usage + Billing | SaaS Invoicing & Reconciliation (Usage Metering & Razorpay/Stripe Pending) | Manual billing live; automated metering pending | ⚠️ Partial |
+| 6 | Super Admin Control | Platform Overview, Gyms, Orgs, Providers, Suspend/Reactivate, Audit Logs | Platform control live | ✅ Completed |
+| 7 | Hardening & Testing | RLS + DB/API/Playwright E2E, CSP, Rate Limits, Logging, Startup Safety | Production hardened | ✅ Completed |
+| 8 | Production Go-Live | Dockerfiles, Compose, CI/CD Workflows, Architecture Docs & Cutover Runbook | Ready for operator cutover | ⏳ Ready for Cutover |
 
 ---
 
@@ -33,135 +33,96 @@ Build a strong, enterprise-grade, multi-tenant Gym Management SaaS platform.
 - Architecture principles locked
 - Technology stack finalized
 - Folder structure defined
-- Database strategy (Soft Normalization) decided
+- Database strategy (Soft Normalization + strict PostgreSQL RLS) decided
 - Coding standards written
 - Full Knowledge Transfer document created
 
 ---
 
-### Phase 1 — Project Skeleton & Infrastructure
-**Goal:** Create a clean, working foundation.
-
-- Create monorepo (pnpm + Turborepo)
-- Setup `apps/web` (Next.js 15 + Tailwind + shadcn/ui)
-- Setup `apps/api` (NestJS + TypeScript)
-- Setup `packages/database` (Prisma + Central Neon)
-- Setup `packages/shared` (common types)
-- Configure Auth.js + Google OAuth
-- Basic Gym Owner login + Super Admin login
-- Environment management + basic CI
-
-**Exit Criteria:** User can login as Gym Owner and as Super Admin.
+### Phase 1 — Project Skeleton & Infrastructure ✅ COMPLETED
+- Monorepo (`pnpm` + Turborepo)
+- `apps/web` (Next.js 15 + Tailwind)
+- `apps/api` (NestJS + TypeScript)
+- `packages/database` (Prisma + PostgreSQL)
+- `packages/shared` (common enums & types)
+- Auth.js v5 + Google OAuth (and dev header mode disabled cleanly outside local dev)
+- Gym Owner & Super Admin portal shells
+- Environment examples + GitHub Actions CI
 
 ---
 
-### Phase 2 — Multi-Tenant Core + Provider Connections
-**Goal:** A gym can fully register and get its own Neon + Sanity resources.
+### Phase 2 — Multi-Tenant Core + Provider Connections ⚠️ PARTIAL
+**Implemented:**
+- Organization, Gym, Branch, UserGymAccess models in Central PostgreSQL
+- Mandatory `TenantGuard` + `PrismaService.withTenant` + forced PostgreSQL RLS (23 tables)
+- Encrypted Sanity & Neon connection storage (AES-256-GCM, `${gymId}:${providerType}` AAD)
+- Super Admin connection management & validation endpoints
+- Self-serve new gym owner onboarding (`/onboarding` -> `POST /onboarding/register`) creating a `TRIAL` gym
 
-- Organization, Gym, Branch models in Central DB
-- Tenant Resolver middleware (mandatory)
-- Neon connection flow (Create New / Connect Existing)
-- Sanity connection flow (Create New / Connect Existing)
-- Secure encrypted credential storage
-- Background provisioning engine (BullMQ)
-- Automatic project/database/dataset creation
-- Connection testing + tenant isolation check
-- Complete guided registration flow
-
-**Exit Criteria:** New gym can register end-to-end and receive working Neon + Sanity resources.
+**Not built yet:**
+- Background provisioning queue (BullMQ)
+- Automatic Neon/Sanity resource creation via provider APIs
+- Per-gym Neon SQL query routing (all operational SQL currently runs in Central PostgreSQL)
 
 ---
 
-### Phase 3 — Storage Architecture
-**Goal:** Data layer is correctly designed and ready.
-
-- Design and implement Sanity schemas (primary data)
-- Design minimal Neon schemas (essential operational data only)
-- Tenant-aware data access layer
-- Soft normalization implementation
-- Object storage integration (if needed)
-
-**Exit Criteria:** Clear separation of Sanity vs Neon. Data access is tenant-safe.
+### Phase 3 — Storage Architecture ✅ COMPLETED
+- Sanity content integration (`SanityContentStore`) for exercises, workout plans, and announcements with per-gym connection decryption and mandatory `gymId` GROQ filters
+- Normalized PostgreSQL schema with composite FKs, RLS policies, column grants, and immutability/reconciliation triggers
 
 ---
 
-### Phase 4 — Core Gym Application Features
-**Goal:** Gym owners can actually run their gym.
-
-- Member management
-- Membership plans & subscriptions
-- Attendance system
-- Trainer management
-- Workout plans & exercise library
-- Announcements and content
-
-**Exit Criteria:** A gym can manage members, take attendance, and run basic operations.
+### Phase 4 — Core Gym Application Features ✅ COMPLETED
+- Member management & profile views
+- Membership plans, immutable plan versions, subscriptions, and freezes
+- Check-in kiosk & attendance history + biometric webhook ingestion
+- Trainer management & member assignments
+- Member billing, GST invoices, print view, and payment recording
+- Branches, staff access, gym settings, and audit log viewer
+- Exercise library, workout plans, and branch-targeted announcements
 
 ---
 
-### Phase 5 — Usage Monitoring & Billing Engine
-**Goal:** Platform can measure usage and generate revenue.
+### Phase 5 — Usage Monitoring & Billing Engine ⚠️ PARTIAL
+**Implemented:**
+- Super Admin SaaS invoices & payment reconciliation triggers (`invoices`, `payment_transactions`)
+- Platform billing views (`/admin/saas-billing`)
 
-- Neon usage collector
-- Sanity usage collector
+**Not built yet:**
+- Automated Neon & Sanity usage collectors
 - Threshold alerts (70% / 80% / 90% / 100%)
-- Cost calculation + configurable markup
-- Invoice generation
-- Payment integration (Razorpay / Stripe)
-- Maintenance charges (separate)
-
-**Exit Criteria:** System can track usage, alert, and bill gyms correctly.
+- Online payment checkout integration (Razorpay / Stripe)
 
 ---
 
-### Phase 6 — Super Admin Dashboard
-**Goal:** Full platform control.
-
-- Global dashboard (stats, alerts, revenue)
-- Gym & branch management
-- Connection management
-- Suspend / Reactivate gym
-- View usage, invoices, payment history
-- Controlled deletion workflows
-
-**Exit Criteria:** Super Admin can fully control every gym's lifecycle.
+### Phase 6 — Super Admin Dashboard ✅ COMPLETED
+- Platform overview stats (`/admin`)
+- Organization & gym search/filtering
+- Connection management (`/admin/providers`)
+- Suspend / reactivate gym controls (never deleting data)
+- Platform audit logs & SaaS billing
 
 ---
 
-### Phase 7 — Hardening & Enterprise Quality
-**Goal:** Make the system strong and production-ready.
-
-- Tenant isolation testing
-- Security hardening & audit
-- Performance and load testing
-- Provider failure & recovery testing
-- Code quality review
-- Error handling and observability
-
-**Exit Criteria:** System passes security, isolation, and reliability checks.
+### Phase 7 — Hardening & Enterprise Quality ✅ COMPLETED
+- Database isolation, concurrency, and trigger verification suites
+- NestJS API unit + E2E tests (auth JWT, billing, content, hardening, onboarding, platform admin, providers, startup safety, webhooks)
+- Playwright E2E browser suite across auth, gym workflows, onboarding, admin, content, and hardening
+- Helmet, strict CORS, CSP nonce middleware, rate limiting behind `TRUST_PROXY`, 100kb JSON limit, structured logging with `x-request-id`, health probes (`/health/live`, `/health/ready`), graceful shutdown
 
 ---
 
-### Phase 8 — Production Go-Live
-**Goal:** Launch the live system.
+### Phase 8 — Production Go-Live ⏳ READY FOR CUTOVER
+**Ready in repo:**
+- Non-root Dockerfiles (`apps/api/Dockerfile`, `apps/web/Dockerfile`) and Compose files (`infra/`)
+- CI & migration-drift workflows (`.github/workflows/`)
+- System architecture doc (`docs/ARCHITECTURE.md`), DB cleanup SQL, and cutover runbook (`docs/runbook.md`)
 
-- Production environment setup
-- Final security review
-- Monitoring and alerting live
-- Soft launch with limited gyms
-- Full public release
-
-**Exit Criteria:** Platform is live and stable.
-
----
-
-## Execution Rules
-
-- Never skip a phase
-- Finish one phase completely → Review → Then move to next
-- Every phase must meet its Exit Criteria before starting the next
-- Architecture principles are non-negotiable
-- Quality over speed — strong foundation first
+**Operator actions remaining:**
+- Provision production DB & secrets
+- Run production DB cutover (migrations 10–14 + verification checks)
+- Clean historical test rows if present
+- Deploy containers & verify live endpoints
 
 ---
 
@@ -171,15 +132,14 @@ Build a strong, enterprise-grade, multi-tenant Gym Management SaaS platform.
 |-------|--------|
 | Phase 0 | ✅ COMPLETED |
 | Phase 1 | ✅ COMPLETED |
-| Phase 2 | ✅ COMPLETED |
+| Phase 2 | ⚠️ PARTIAL (Auto-provisioning & per-gym Neon routing pending) |
 | Phase 3 | ✅ COMPLETED |
 | Phase 4 | ✅ COMPLETED |
-| Phase 5 | ✅ COMPLETED |
+| Phase 5 | ⚠️ PARTIAL (Usage metering, threshold alerts & Razorpay/Stripe pending) |
 | Phase 6 | ✅ COMPLETED |
 | Phase 7 | ✅ COMPLETED |
-| Phase 8 | ✅ COMPLETED |
+| Phase 8 | ⏳ READY FOR OPERATOR CUTOVER |
 
 ---
 
-*Source: Project_Roadmap.docx*
-
+*Updated from `Project_Roadmap.docx` baseline to reflect actual repository status.*

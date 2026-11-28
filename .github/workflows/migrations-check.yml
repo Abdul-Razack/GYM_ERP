@@ -1,0 +1,94 @@
+name: Migrations Drift Check
+
+on:
+  pull_request:
+    paths:
+      - 'gym-erp/packages/database/prisma/**'
+      - '.github/workflows/migrations-check.yml'
+
+jobs:
+  migrations-diff:
+    name: Verify Prisma migrations match schema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gym-erp
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: gym_erp_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d gym_erp_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: gym-erp/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @gym-erp/database db:generate
+
+      - name: Provision CI roles and shadow database
+        env:
+          PG_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/gym_erp_ci
+        run: |
+          pnpm --filter @gym-erp/database exec node -e '
+            const { PrismaClient } = require("@prisma/client");
+            (async () => {
+              const prisma = new PrismaClient({ datasourceUrl: process.env.PG_URL });
+              await prisma.$connect();
+              await prisma.$executeRawUnsafe(`
+                DO $$
+                BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = \x27gym_app_user\x27) THEN
+                    CREATE ROLE gym_app_user WITH LOGIN PASSWORD \x27gym_app_password_local\x27 NOSUPERUSER NOBYPASSRLS;
+                  END IF;
+                  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = \x27gym_admin_user\x27) THEN
+                    CREATE ROLE gym_admin_user WITH LOGIN PASSWORD \x27gym_admin_password_local\x27 NOSUPERUSER BYPASSRLS;
+                  END IF;
+                END
+                $$;
+              `);
+              await prisma.$executeRawUnsafe(`CREATE DATABASE gym_erp_shadow;`);
+              await prisma.$executeRawUnsafe(`GRANT ALL PRIVILEGES ON DATABASE gym_erp_ci TO gym_admin_user;`);
+              await prisma.$executeRawUnsafe(`GRANT ALL PRIVILEGES ON DATABASE gym_erp_shadow TO gym_admin_user;`);
+              await prisma.$disconnect();
+            })();
+          '
+
+      - name: Deploy migrations to clean database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/gym_erp_ci
+        run: pnpm --filter @gym-erp/database exec prisma migrate deploy
+
+      - name: Assert zero diff between migrations and schema.prisma
+        env:
+          SHADOW_DATABASE_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/gym_erp_shadow
+        run: |
+          pnpm --filter @gym-erp/database exec prisma migrate diff \
+            --from-migrations packages/database/prisma/migrations \
+            --to-schema-datamodel packages/database/prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code

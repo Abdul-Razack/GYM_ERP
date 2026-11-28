@@ -1,37 +1,47 @@
 # 07 — Phase 3 Execution Plan
-> Storage Architecture: Sanity Schemas + Minimal Neon Schemas + Tenant-Aware Data Access Layer
+> Storage Architecture: Neon PostgreSQL (21 Core Operational Entities) + Sanity CMS Layer + Tenant-Aware Data Access Layer
 
 ---
 
 ## Phase Goal
-Design and establish the dual-layer storage architecture:
-1. **Sanity-First Storage** (Primary CMS layer for member profiles, trainers, membership plans, workouts, exercises, announcements, attendance).
-2. **Minimal Neon Storage** (Essential operational and transactional records: transactions, subscriptions, billing).
-3. **Tenant-Aware Data Access Layer** (Scoped clients that resolve credentials using IDs only and strictly enforce tenant boundary filters).
+Establish the dual-system enterprise storage architecture:
+1. **Neon PostgreSQL Core Storage** (21 fully normalized 3NF models: tenant hierarchy, access control, members, plans, subscriptions, trainers, attendance, billing, hardware registry, audit ledger).
+2. **Sanity CMS Content Layer** (Editorial and media content: workouts, exercises, announcements, marketing media).
+3. **Tenant-Aware Data Access Layer** (Composite foreign-key validation, PostgreSQL Row-Level Security, and decrypted credentials management).
 
 ---
 
 ## Strict ID & Data Flow Rules (Enforced)
-- **ID-Only Identification**: All entities referenced by UUIDs (`organizationId`, `gymId`, `branchId`, `memberId`, etc.). No names or arbitrary strings.
-- **Mandatory Tenant Context**: Every function and query starts with the IDs (`gymId`, `branchId`).
-- **Soft Normalization**: Clean document references with `organizationId + gymId (+ branchId)` scoping every record.
+- **ID-Only Identification**: All entities referenced by IDs (`organizationId`, `gymId`, `branchId`, `memberId`, etc.). No names or arbitrary strings.
+- **Mandatory Tenant Context**: Every function and query starts with IDs (`gymId`, `branchId`).
+- **Composite Key Isolation**: Child tables validate parent scope via composite references `(gymId, organizationId)` and `(branchId, gymId)`.
 
 ---
 
 ## Deliverables
-- [x] Sanity document schemas defined:
-  - `member` (profile, contact, emergency contact, joined date, IDs)
-  - `trainer` (profile, specialties, bio, certifications, IDs)
-  - `membershipPlan` (plan name, pricing, duration, benefits, IDs)
-  - `workoutPlan` (title, routines, difficulty, IDs)
-  - `exercise` (name, muscle group, instructions, media, IDs)
-  - `announcement` (title, content, banner, visibility, IDs)
-  - `attendanceRecord` (memberId, timestamp, check-in, check-out, IDs)
-- [x] Minimal Neon operational models in `schema.prisma`:
-  - `PaymentTransaction` (gymId, branchId, memberId, amount, status, gatewayRef)
-  - `SubscriptionRecord` (gymId, branchId, memberId, planId, status, startDate, endDate)
-  - `BillingRecord` (gymId, month, year, infraCost, markup, totalAmount, status)
+- [x] Full Neon PostgreSQL schema in `packages/database/prisma/schema.prisma` (21 models):
+  - `organizations`, `gyms`, `branches`
+  - `users`, `user_gym_accesses`
+  - `members`, `membership_plans`, `member_subscriptions`
+  - `trainers`, `trainer_certifications`, `specialties`, `trainer_specialties`, `trainer_assignments`
+  - `attendance_records`, `attendance_devices`
+  - `provider_connections`
+  - `invoices`, `payment_transactions`
+  - `member_invoices`, `member_payments`
+  - `audit_logs`
+- [x] Integrity constraints and triggers:
+  - Single open check-in constraint (`attendance_one_open_checkin_per_member`)
+  - Check-out validation (`chk_checkout_after_checkin`)
+  - Cross-organization access prevention trigger (`trg_user_gym_access_org_consistency`)
+  - Immutable audit logs trigger (`trg_audit_logs_immutable`)
+  - Invoice formula reconciliation constraint (`chk_invoice_total_reconciliation`)
+  - PostgreSQL Row-Level Security (RLS) policies on tenant tables
+- [x] Sanity document schemas (CMS content):
+  - `workoutPlan` (title, routines, difficulty, target level)
+  - `exercise` (name, muscle group, video guides, instructions)
+  - `announcement` (title, body, banner image, publishing schedule)
+  - `mediaAsset` (gallery assets, branding assets)
 - [x] Tenant-Aware Data Access Services in `apps/api`:
+  - `TenantNeonService`: Scoped relational access via Prisma Client with composite context.
   - `TenantSanityService`: Scoped GROQ query engine resolving decrypted gym credentials.
-  - `TenantNeonService`: Scoped relational access for transactional operations.
-- [x] TypeScript strict mode verification and monorepo build check.
+- [x] Automated database integrity test suite passing 21/21 checks.

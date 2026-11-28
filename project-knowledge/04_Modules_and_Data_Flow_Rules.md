@@ -71,9 +71,11 @@ Every internal function that reads or writes gym data **must** receive:
 Frontend sends: memberId + gymId + branchId
   → TenantResolver verifies user has access to gymId
     → Attendance Module receives: memberId, gymId, branchId
-      → Asks Member Module: "Does memberId belong to gymId?"
-        → If yes → create attendance record (IDs only)
-          → Save in Sanity using gymId-scoped client
+      → Neon PostgreSQL validates composite FKs:
+          - Member belongs to Gym (memberId, gymId)
+          - Branch belongs to Gym (branchId, gymId)
+          - Single open check-in constraint enforced (no concurrent double check-in)
+      → AttendanceRecord saved in Neon PostgreSQL (all relations ID-only)
 ```
 
 ### Example 2: Create New Branch

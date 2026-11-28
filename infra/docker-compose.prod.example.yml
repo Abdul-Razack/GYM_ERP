@@ -1,0 +1,58 @@
+# Production Docker Compose template (inject real secrets via environment file / secret manager; never commit real secrets).
+services:
+  api:
+    build:
+      context: ../gym-erp
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: ${API_DATABASE_URL:?Set runtime NOBYPASSRLS connection URL}
+      ADMIN_DATABASE_URL: ${API_ADMIN_DATABASE_URL:?Set dedicated admin connection URL}
+      AUTH_MODE: jwt
+      DEV_AUTH: 'false'
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set shared HS256 secret (min 32 chars)}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set Google OAuth Client ID}
+      PROVIDER_ENCRYPTION_KEY: ${PROVIDER_ENCRYPTION_KEY:?Set 64-hex AES-256-GCM encryption key}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set comma-separated HTTPS browser origins}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      FAKE_CONTENT_STORE: 'false'
+    ports:
+      - '127.0.0.1:3001:3001'
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+
+  web:
+    build:
+      context: ../gym-erp
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set public browser API URL or /api/v1}
+        NEXT_PUBLIC_AUTH_MODE: google
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      API_INTERNAL_URL: http://api:3001
+      NEXT_PUBLIC_AUTH_MODE: google
+      AUTH_SECRET: ${AUTH_SECRET:?Set Auth.js v5 session encryption secret}
+      AUTH_GOOGLE_ID: ${GOOGLE_CLIENT_ID}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:?Set Google OAuth Client Secret}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+    ports:
+      - '127.0.0.1:3000:3000'
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '5'
+

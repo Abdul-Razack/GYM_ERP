@@ -32,4 +32,8 @@ Thumbs.db
 # Temporary & safety backups
 *.tar.gz
 *.bak
+*.dump
+*.tsbuildinfo
+.next-*/
+/backups/
 tmp/

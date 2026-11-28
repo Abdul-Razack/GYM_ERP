@@ -3,7 +3,7 @@
 
 ---
 
-## Phase Goal
+## Phase Goal 
 
 Create a clean, working foundation of the project.
 
@@ -18,14 +18,14 @@ At the end of Phase 1, a user must be able to:
 
 ## Exit Criteria (Must Achieve)
 
-- [x] Monorepo is created and working (`pnpm` workspaces + Turborepo 2.11)
-- [x] Frontend (Next.js 15) runs without error
-- [x] Backend (NestJS 10) runs without error
-- [x] Central Database connected via Prisma (schema with 5 models + client generated)
-- [x] Google OAuth login works (Auth.js v5 configured with Google + testing credentials)
-- [x] Basic role-based redirect works (Gym Owner vs Super Admin)
-- [x] Shared types package works (`@gym-saas/shared` building and consumed)
-- [x] Environment variables properly managed (`.env.example` in root, api, web)
+- [x] Monorepo is created and working (`pnpm` workspaces + Turborepo at `gym-erp/`)
+- [x] Frontend (Next.js 15) bootstrap ready
+- [x] Backend (NestJS 10) bootstrap ready
+- [x] Central Database connected via Prisma (full 21-entity V2.1 normalized schema migrated & tested)
+- [x] Google OAuth login architecture configured
+- [x] Basic role-based redirect architecture defined (Gym Owner vs Super Admin)
+- [x] Shared types package works (`@gym-erp/shared` building and consumed)
+- [x] Environment variables properly managed (`.env.example` in root, api, web, database)
 - [x] Basic folder structure matches the approved design
 
 ---
@@ -33,32 +33,35 @@ At the end of Phase 1, a user must be able to:
 ## Step-by-Step Tasks
 
 ### Step 1 — Create Monorepo Root
-- Create folder: `gym-saas/`
+- Create folder: `gym-erp/`
 - Initialize pnpm workspace
 - Add `turbo.json` for Turborepo
 - Create root `package.json`
 - Add `.gitignore`, `.env.example`, `README.md`
-- Create folders: `apps/`, `packages/`, `infra/`, `docs/`
+- Create folders: `apps/`, `packages/`, `docs/`
 
 ### Step 2 — Setup Shared Package
 - Create `packages/shared`
-- Add common TypeScript types and enums
-- Add constants (roles, statuses, etc.)
+- Add common TypeScript types, enums, constants, and DTOs
 - Export everything cleanly
-- Importable as `@gym-saas/shared`
+- Importable as `@gym-erp/shared`
 
 ### Step 3 — Setup Database Package
 - Create `packages/database`
 - Install Prisma
-- Create initial Prisma schema with **these tables only**:
-  - `users`
-  - `organizations`
-  - `gyms`
-  - `branches`
-  - `user_gym_access`
-- Add UUID primary keys and proper relations
-- Run first migration
-- Generate Prisma client
+- Create complete normalized V2.1 schema with **21 operational entities**:
+  - `organizations`, `gyms`, `branches`
+  - `users`, `user_gym_accesses`
+  - `members`, `membership_plans`, `member_subscriptions`
+  - `trainers`, `trainer_certifications`, `specialties`, `trainer_specialties`, `trainer_assignments`
+  - `attendance_records`, `attendance_devices`
+  - `provider_connections`
+  - `invoices`, `payment_transactions`
+  - `member_invoices`, `member_payments`
+  - `audit_logs`
+- Add CUID primary keys, composite foreign keys, CHECK constraints, and partial indexes
+- Run migrations (`prisma migrate deploy`)
+- Generate Prisma client (`prisma generate`)
 
 ### Step 4 — Setup Backend (NestJS)
 - Create `apps/api`

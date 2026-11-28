@@ -14,7 +14,7 @@
 | 04 | [Modules & Data Flow Rules](./04_Modules_and_Data_Flow_Rules.md) | 20 system modules, ID-only data transfer rules, module communication map |
 | 05 | [Phase 1 Execution Plan](./05_Phase1_Execution_Plan.md) | Step-by-step tasks, exit criteria, tech stack, and DoD for Phase 1 |
 | 06 | [Phase 2 Execution Plan](./06_Phase2_Execution_Plan.md) | Multi-tenant core, Neon/Sanity integrations, provisioning, and onboarding |
-| 07 | [Phase 3 Execution Plan](./07_Phase3_Execution_Plan.md) | Storage architecture: Sanity schemas, minimal Neon schemas, and tenant data access |
+| 07 | [Phase 3 Execution Plan](./07_Phase3_Execution_Plan.md) | Storage architecture: Neon PostgreSQL (21 Core Models), Sanity CMS layer, and tenant data access |
 | 08 | [Phase 4 Execution Plan](./08_Phase4_Execution_Plan.md) | Core gym operations: Members, Attendance, Plans, Trainers, Workouts, Announcements |
 | 09 | [Phase 5 Execution Plan](./09_Phase5_Execution_Plan.md) | Usage Monitoring & Billing Engine: Neon/Sanity usage, markup, invoicing, payments |
 | 10 | [Phase 6 Execution Plan](./10_Phase6_Execution_Plan.md) | Super Admin Control Panel: Global KPIs, gym lifecycle, suspension engine, revenue audit |
@@ -36,7 +36,7 @@
 | Phase 0 — Foundation & Planning | ✅ COMPLETED | Dual Portal Architecture, 16 Rules, Tech Specs |
 | Phase 1 — Project Skeleton | 🚀 Ready for Implementation | Clean Monorepo, Auth.js, Core Application Shells |
 | Phase 2 — Multi-Tenant & Providers | ⏳ Pending | Neon (API Key + URI) & Sanity Provisioning |
-| Phase 3 — Storage Architecture | ⏳ Pending | Sanity Primary Layer + Minimal Neon |
+| Phase 3 — Storage Architecture | ⏳ Pending | Neon PostgreSQL Core (21 Entities) + Sanity CMS Layer |
 | Phase 4 — Core Gym Application | ⏳ Pending | Members Directory, Front-Desk, Plans, Coaches |
 | Phase 5 — Usage Monitoring & Billing | ⏳ Pending | Resource Telemetry, Invoicing, Payment Gateway |
 | Phase 6 — Super Admin Control | ⏳ Pending | Fleet Management, Suspension Engine |

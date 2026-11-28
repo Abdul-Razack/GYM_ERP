@@ -67,39 +67,32 @@ When creating a branch:
 
 ---
 
-## Storage Strategy
+## Storage Strategy (Architecture V2.1)
 
-### Sanity — Primary Layer (Always Prefer)
+### Neon PostgreSQL — Operational & Transactional Core (21 Entities)
+All relational, transactional, and tenant-isolated operations reside in central Neon PostgreSQL:
+- **Tenant Hierarchy**: `Organization`, `Gym`, `Branch`
+- **Auth & Access**: `User`, `UserGymAccess` (with cross-organization protection trigger)
+- **Members & Subscriptions**: `Member`, `MembershipPlan`, `MemberSubscription` (with historical plan/price snapshots)
+- **Trainers**: `Trainer`, `TrainerCertification` (1NF normalized with renewal tracking), `Specialty`, `TrainerSpecialty`, `TrainerAssignment` (composite-locked to gym)
+- **Attendance & Hardware**: `AttendanceRecord` (single open check-in constraint & duration validation), `AttendanceDevice` (HAL device registry)
+- **Infrastructure**: `ProviderConnection` (encrypted Neon & Sanity credentials)
+- **SaaS Platform Billing**: `Invoice`, `PaymentTransaction` (reconciled formula & idempotency)
+- **Gym-Member Billing**: `MemberInvoice`, `MemberPayment` (isolated member billing domain)
+- **Audit Ledger**: `AuditLog` (append-only immutable audit trail)
 
-- Gym profiles & descriptions
-- Member profiles
-- Trainer profiles
-- Membership plan definitions
-- Workout plans & exercise library
-- Announcements, banners, website content
-- Promotional information
-- Attendance records (where consistency allows)
-- Media assets
+### Sanity.io — Editorial CMS & Media Layer
+- Workout plans & routines (CMS-managed templates)
+- Exercise library (descriptions, video links, instructions)
+- Announcements, member notices, and marketing banners
+- Promotional media assets, gym galleries, and rich text content
 
-### Neon — Minimal Operational Only
-
-- Authentication references
-- User permissions
-- Organization / Gym / Branch IDs
-- Provider connection mappings (encrypted)
-- Critical payment transactions
-- Subscription status
-- Billing records
-- System configuration
-- Only data requiring strong relational transactions
-
-### Normalization Rules
-
-- Clean and practical — not over-normalized, not denormalized
-- Strong relationships use proper references
-- Avoid unlimited records inside one large document
-- Every record scoped by `organizationId + gymId (+ branchId)`
-- Do not sacrifice transactional reliability to reduce Neon usage
+### Normalization & Security Rules
+- **3NF-oriented transactional schema with deliberate historical snapshots and derived-value storage**
+- Strict composite foreign keys (`gymId, organizationId` and `branchId, gymId`) enforce tenant isolation at database level
+- PostgreSQL Row-Level Security (RLS) policies enforce zero data leakage across gyms
+- All monetary fields use `NUMERIC(12,2)` (never Float) with CHECK constraints
+- All inter-module communication is strictly ID-only (`gymId`, `branchId`, `memberId`)
 
 ---
 

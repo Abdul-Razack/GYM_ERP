@@ -1,0 +1,786 @@
+{
+  "info": {
+    "_postman_id": "a7b6c5d4-1111-4444-8888-202611250001",
+    "name": "GymERP V2.3 API",
+    "description": "Multi-tenant GymERP V2.3 Backend Collection (DEV_AUTH local Postman setup: x-user-id + x-gym-id).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Foundation (Health & Auth Context)",
+      "item": [
+        {
+          "name": "Health Check (Public, gym_app_user)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        },
+        {
+          "name": "Get Current User & Accessible Gyms",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Verify Tenant Context & RLS Isolation",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/auth/tenant-context", "host": ["{{baseUrl}}"], "path": ["auth", "tenant-context"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Tenant Setup & Audit",
+      "item": [
+        {
+          "name": "Organizations - Create (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Iron Pulse Holdings\",\n  \"slug\": \"iron-pulse-holdings\",\n  \"email\": \"ops@ironpulse.test\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/organizations", "host": ["{{baseUrl}}"], "path": ["organizations"] }
+          }
+        },
+        {
+          "name": "Organizations - List All (SUPER_ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/organizations", "host": ["{{baseUrl}}"], "path": ["organizations"] }
+          }
+        },
+        {
+          "name": "Organizations - Get Current Caller Org (RLS)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/organizations/current", "host": ["{{baseUrl}}"], "path": ["organizations", "current"] }
+          }
+        },
+        {
+          "name": "Gyms - Create Gym (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"name\": \"Iron Pulse Downtown\",\n  \"slug\": \"iron-pulse-downtown\",\n  \"ownerUserId\": \"{{userId}}\",\n  \"currency\": \"INR\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/gyms", "host": ["{{baseUrl}}"], "path": ["gyms"] }
+          }
+        },
+        {
+          "name": "Gyms - List Accessible Gyms",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-user-id", "value": "{{userId}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/gyms", "host": ["{{baseUrl}}"], "path": ["gyms"] }
+          }
+        },
+        {
+          "name": "Gyms - Get Active Gym",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/gyms/{{gymId}}", "host": ["{{baseUrl}}"], "path": ["gyms", "{{gymId}}"] }
+          }
+        },
+        {
+          "name": "Gyms - Update Profile (OWNER/MANAGER)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Iron Gym Alpha Flagship\",\n  \"timezone\": \"Asia/Kolkata\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/gyms/{{gymId}}", "host": ["{{baseUrl}}"], "path": ["gyms", "{{gymId}}"] }
+          }
+        },
+        {
+          "name": "Branches - Create (OWNER/MANAGER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Branch\",\n  \"slug\": \"main-branch\",\n  \"address\": \"12 MG Road\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/branches", "host": ["{{baseUrl}}"], "path": ["branches"] }
+          }
+        },
+        {
+          "name": "Branches - List Active Gym Branches",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/branches", "host": ["{{baseUrl}}"], "path": ["branches"] }
+          }
+        },
+        {
+          "name": "Branches - Get By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/branches/{{branchId}}", "host": ["{{baseUrl}}"], "path": ["branches", "{{branchId}}"] }
+          }
+        },
+        {
+          "name": "Users - Create Org User (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coach.new@ironpulse.test\",\n  \"name\": \"New Coach\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/users", "host": ["{{baseUrl}}"], "path": ["users"] }
+          }
+        },
+        {
+          "name": "Users - List Org Directory",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/users", "host": ["{{baseUrl}}"], "path": ["users"] }
+          }
+        },
+        {
+          "name": "Users - Update Own Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Alpha Updated\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/users/me", "host": ["{{baseUrl}}"], "path": ["users", "me"] }
+          }
+        },
+        {
+          "name": "Gym Access - Grant Role (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{targetUserId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"role\": \"TRAINER\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/gym-access", "host": ["{{baseUrl}}"], "path": ["gym-access"] }
+          }
+        },
+        {
+          "name": "Gym Access - List Gym Accesses",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/gym-access", "host": ["{{baseUrl}}"], "path": ["gym-access"] }
+          }
+        },
+        {
+          "name": "Audit Logs - List Gym Audit Trail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/audit-logs?limit=20", "host": ["{{baseUrl}}"], "path": ["audit-logs"], "query": [{ "key": "limit", "value": "20" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Core Gym Operations",
+      "item": [
+        {
+          "name": "Members - Create Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"memberCode\": \"MEM-001\",\n  \"firstName\": \"Riya\",\n  \"lastName\": \"Kapoor\",\n  \"email\": \"riya@example.com\",\n  \"phone\": \"+91-9876543210\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/members", "host": ["{{baseUrl}}"], "path": ["members"] }
+          }
+        },
+        {
+          "name": "Members - List Members (RLS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/members?limit=20", "host": ["{{baseUrl}}"], "path": ["members"], "query": [{ "key": "limit", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Plans - Create Membership Plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PRO-MONTHLY\",\n  \"name\": \"Pro Monthly\",\n  \"description\": \"Full gym floor access\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/plans", "host": ["{{baseUrl}}"], "path": ["plans"] }
+          }
+        },
+        {
+          "name": "Plans - Create Plan Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pro Monthly 2026\",\n  \"durationDays\": 30,\n  \"price\": 2000,\n  \"currency\": \"INR\",\n  \"maxFreezeDays\": 7\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/plans/{{planId}}/versions", "host": ["{{baseUrl}}"], "path": ["plans", "{{planId}}", "versions"] }
+          }
+        },
+        {
+          "name": "Plans - List Plans",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/plans", "host": ["{{baseUrl}}"], "path": ["plans"] }
+          }
+        },
+        {
+          "name": "Subscriptions - Create Subscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"planVersionId\": \"{{planVersionId}}\",\n  \"branchId\": \"{{branchId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/subscriptions", "host": ["{{baseUrl}}"], "path": ["subscriptions"] }
+          }
+        },
+        {
+          "name": "Subscriptions - Add Freeze Window",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2026-12-05\",\n  \"reason\": \"Vacation\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/subscriptions/{{subscriptionId}}/freezes", "host": ["{{baseUrl}}"], "path": ["subscriptions", "{{subscriptionId}}", "freezes"] }
+          }
+        },
+        {
+          "name": "Specialties - Create Global Specialty (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Strength & Conditioning\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/specialties", "host": ["{{baseUrl}}"], "path": ["specialties"] }
+          }
+        },
+        {
+          "name": "Trainers - Create Trainer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trainerCode\": \"TR-001\",\n  \"firstName\": \"Kabir\",\n  \"lastName\": \"Verma\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/trainers", "host": ["{{baseUrl}}"], "path": ["trainers"] }
+          }
+        },
+        {
+          "name": "Trainers - Link Specialty",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"specialtyId\": \"{{specialtyId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/trainers/{{trainerId}}/specialties", "host": ["{{baseUrl}}"], "path": ["trainers", "{{trainerId}}", "specialties"] }
+          }
+        },
+        {
+          "name": "Trainer Assignments - Assign Member to Trainer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trainerId\": \"{{trainerId}}\",\n  \"memberId\": \"{{memberId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/trainer-assignments", "host": ["{{baseUrl}}"], "path": ["trainer-assignments"] }
+          }
+        },
+        {
+          "name": "Devices - Register Device (Returns Secret Once)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"name\": \"Main Gate Scanner\",\n  \"deviceType\": \"BIOMETRIC_GATE\",\n  \"identifier\": \"GATE-01\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/devices", "host": ["{{baseUrl}}"], "path": ["devices"] }
+          }
+        },
+        {
+          "name": "Devices - List Devices (Secret Omitted)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/devices", "host": ["{{baseUrl}}"], "path": ["devices"] }
+          }
+        },
+        {
+          "name": "Attendance - Check In",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"method\": \"MANUAL\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/attendance/check-in", "host": ["{{baseUrl}}"], "path": ["attendance", "check-in"] }
+          }
+        },
+        {
+          "name": "Attendance - Check Out",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/attendance/check-out", "host": ["{{baseUrl}}"], "path": ["attendance", "check-out"] }
+          }
+        },
+        {
+          "name": "Attendance - List Records (RLS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/attendance?limit=20", "host": ["{{baseUrl}}"], "path": ["attendance"], "query": [{ "key": "limit", "value": "20" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Attendance Webhooks",
+      "item": [
+        {
+          "name": "Webhook - Biometric Check In (Auto HMAC-SHA256)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Math.floor(Date.now() / 1000).toString();",
+                  "const secret = pm.environment.get('deviceWebhookSecret') || '';",
+                  "const rawBody = pm.request.body && pm.request.body.raw ? pm.request.body.raw.replace('{{memberId}}', pm.environment.get('memberId') || '') : '';",
+                  "const sig = CryptoJS.HmacSHA256(`${ts}.${rawBody}`, secret).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('webhookTimestamp', ts);",
+                  "pm.variables.set('webhookSignature', `sha256=${sig}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-webhook-timestamp", "value": "{{webhookTimestamp}}", "type": "text" },
+              { "key": "x-webhook-signature", "value": "{{webhookSignature}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CHECK_IN\",\n  \"memberId\": \"{{memberId}}\",\n  \"method\": \"BIOMETRIC\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/webhooks/attendance/{{deviceWebhookPath}}", "host": ["{{baseUrl}}"], "path": ["webhooks", "attendance", "{{deviceWebhookPath}}"] }
+          }
+        },
+        {
+          "name": "Webhook - Biometric Check Out (Auto HMAC-SHA256)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Math.floor(Date.now() / 1000).toString();",
+                  "const secret = pm.environment.get('deviceWebhookSecret') || '';",
+                  "const rawBody = pm.request.body && pm.request.body.raw ? pm.request.body.raw.replace('{{memberId}}', pm.environment.get('memberId') || '') : '';",
+                  "const sig = CryptoJS.HmacSHA256(`${ts}.${rawBody}`, secret).toString(CryptoJS.enc.Hex);",
+                  "pm.variables.set('webhookTimestamp', ts);",
+                  "pm.variables.set('webhookSignature', `sha256=${sig}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-webhook-timestamp", "value": "{{webhookTimestamp}}", "type": "text" },
+              { "key": "x-webhook-signature", "value": "{{webhookSignature}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CHECK_OUT\",\n  \"memberId\": \"{{memberId}}\",\n  \"method\": \"BIOMETRIC\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/webhooks/attendance/{{deviceWebhookPath}}", "host": ["{{baseUrl}}"], "path": ["webhooks", "attendance", "{{deviceWebhookPath}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Billing (Member & SaaS, GST & Non-GST)",
+      "item": [
+        {
+          "name": "Gyms - Enable GST Profile (OWNER/MANAGER)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gstEnabled\": true,\n  \"gstin\": \"29ABCDE1234F1Z5\",\n  \"gstStateCode\": \"29\",\n  \"defaultGstRate\": 18,\n  \"defaultSacCode\": \"999722\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/gyms/{{gymId}}", "host": ["{{baseUrl}}"], "path": ["gyms", "{{gymId}}"] }
+          }
+        },
+        {
+          "name": "Member Invoices - Create GST Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"subscriptionId\": \"{{subscriptionId}}\",\n  \"isGst\": true,\n  \"gstRate\": 18,\n  \"discountAmount\": 0,\n  \"dueDate\": \"2026-12-15T00:00:00.000Z\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/member-invoices", "host": ["{{baseUrl}}"], "path": ["member-invoices"] }
+          }
+        },
+        {
+          "name": "Member Invoices - Create Non-GST Receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"subtotal\": 500,\n  \"isGst\": false,\n  \"dueDate\": \"2026-12-15T00:00:00.000Z\",\n  \"notes\": \"Non-GST fee\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/member-invoices", "host": ["{{baseUrl}}"], "path": ["member-invoices"] }
+          }
+        },
+        {
+          "name": "Member Invoices - List Active Gym Invoices",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/member-invoices?limit=20", "host": ["{{baseUrl}}"], "path": ["member-invoices"], "query": [{ "key": "limit", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Member Invoices - Cancel (OWNER/MANAGER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Duplicate invoice\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/member-invoices/{{memberInvoiceId}}/cancel", "host": ["{{baseUrl}}"], "path": ["member-invoices", "{{memberInvoiceId}}", "cancel"] }
+          }
+        },
+        {
+          "name": "Member Payments - Record Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberInvoiceId\": \"{{memberInvoiceId}}\",\n  \"amount\": 1000,\n  \"gateway\": \"UPI\",\n  \"status\": \"SUCCESS\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/member-payments", "host": ["{{baseUrl}}"], "path": ["member-payments"] }
+          }
+        },
+        {
+          "name": "Member Payments - Refund Payment (OWNER/MANAGER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refundAmount\": 200,\n  \"reason\": \"Partial refund\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/member-payments/{{memberPaymentId}}/refund", "host": ["{{baseUrl}}"], "path": ["member-payments", "{{memberPaymentId}}", "refund"] }
+          }
+        },
+        {
+          "name": "SaaS Billing - Create GST Invoice (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"gymId\": \"{{gymId}}\",\n  \"billingPeriodStart\": \"2026-11-01T00:00:00.000Z\",\n  \"billingPeriodEnd\": \"2026-12-01T00:00:00.000Z\",\n  \"baseSubscription\": 2000,\n  \"isGst\": true,\n  \"gstRate\": 18,\n  \"supplierGstin\": \"29PLATF1234G1Z9\",\n  \"dueDate\": \"2026-12-10T00:00:00.000Z\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/saas-billing/invoices", "host": ["{{baseUrl}}"], "path": ["saas-billing", "invoices"] }
+          }
+        },
+        {
+          "name": "SaaS Billing - Issue DRAFT Invoice (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/saas-billing/invoices/{{saasInvoiceId}}/issue", "host": ["{{baseUrl}}"], "path": ["saas-billing", "invoices", "{{saasInvoiceId}}", "issue"] }
+          }
+        },
+        {
+          "name": "SaaS Billing - Record Payment (SUPER_ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{superAdminUserId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceId\": \"{{saasInvoiceId}}\",\n  \"amount\": 2360,\n  \"gateway\": \"STRIPE\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/saas-billing/payments", "host": ["{{baseUrl}}"], "path": ["saas-billing", "payments"] }
+          }
+        },
+        {
+          "name": "SaaS Billing - List Gym SaaS Invoices (OWNER/MANAGER)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/saas-billing/invoices", "host": ["{{baseUrl}}"], "path": ["saas-billing", "invoices"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Providers (Neon & Sanity)",
+      "item": [
+        {
+          "name": "Providers - Connect Neon (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerType\": \"NEON\",\n  \"projectRef\": \"calm-pond-123456\",\n  \"apiKey\": \"napi_replace_with_real_neon_token\",\n  \"verifyImmediately\": false\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/providers", "host": ["{{baseUrl}}"], "path": ["providers"] }
+          }
+        },
+        {
+          "name": "Providers - Connect Sanity Branch (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerType\": \"SANITY\",\n  \"branchId\": \"{{branchId}}\",\n  \"projectRef\": \"proj1234\",\n  \"dataset\": \"production\",\n  \"apiKey\": \"sk_replace_with_real_sanity_token\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/providers", "host": ["{{baseUrl}}"], "path": ["providers"] }
+          }
+        },
+        {
+          "name": "Providers - List Connections (Secrets Omitted)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/providers", "host": ["{{baseUrl}}"], "path": ["providers"] }
+          }
+        },
+        {
+          "name": "Providers - Test Fixed-Host Connection (OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/providers/{{providerConnectionId}}/test", "host": ["{{baseUrl}}"], "path": ["providers", "{{providerConnectionId}}", "test"] }
+          }
+        },
+        {
+          "name": "Providers - Disconnect (OWNER)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-user-id", "value": "{{userId}}", "type": "text" },
+              { "key": "x-gym-id", "value": "{{gymId}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/providers/{{providerConnectionId}}", "host": ["{{baseUrl}}"], "path": ["providers", "{{providerConnectionId}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}
